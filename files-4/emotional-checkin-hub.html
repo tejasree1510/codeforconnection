@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emotional Check-In Hub</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+            animation: fadeIn 0.8s ease-in;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        @media (max-width: 968px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: slideUp 0.6s ease-out;
+        }
+
+        .card h2 {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .emotion-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .emotion-btn {
+            padding: 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 15px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .emotion-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .emotion-btn.selected {
+            border-color: #667eea;
+            background: #f0f4ff;
+            transform: scale(1.05);
+        }
+
+        .emotion-icon {
+            font-size: 2rem;
+        }
+
+        .emotion-label {
+            font-size: 0.9rem;
+            color: #666;
+            font-weight: 500;
+        }
+
+        .note-input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1rem;
+            resize: vertical;
+            min-height: 100px;
+            font-family: inherit;
+            margin-bottom: 15px;
+            transition: border-color 0.3s ease;
+        }
+
+        .note-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .submit-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-bottom: 20px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            border-radius: 10px;
+            color: white;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .timeline {
+            margin-top: 20px;
+        }
+
+        .timeline-item {
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .timeline-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .timeline-emotion {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .timeline-time {
+            color: #999;
+            font-size: 0.9rem;
+        }
+
+        .timeline-note {
+            color: #666;
+            font-size: 0.95rem;
+        }
+
+        .community-section {
+            grid-column: 1 / -1;
+        }
+
+        .community-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .community-post {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 15px;
+            border-left: 4px solid;
+        }
+
+        .post-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .post-emotion {
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        .post-time {
+            color: #999;
+            font-size: 0.85rem;
+        }
+
+        .post-note {
+            color: #666;
+            margin-bottom: 15px;
+            line-height: 1.5;
+        }
+
+        .support-btn {
+            padding: 8px 16px;
+            background: white;
+            border: 2px solid #667eea;
+            color: #667eea;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .support-btn:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .support-btn.supported {
+            background: #667eea;
+            color: white;
+        }
+
+        .insights {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        .insights-title {
+            font-weight: 600;
+            color: #856404;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .insights-text {
+            color: #856404;
+            line-height: 1.5;
+        }
+
+        .breathing-animation {
+            width: 100px;
+            height: 100px;
+            margin: 20px auto;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 50%;
+            animation: breathe 4s ease-in-out infinite;
+        }
+
+        @keyframes breathe {
+            0%, 100% { transform: scale(1); opacity: 0.8; }
+            50% { transform: scale(1.2); opacity: 1; }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #999;
+            padding: 40px;
+        }
+
+        .empty-state-icon {
+            font-size: 3rem;
+            margin-bottom: 15px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .tab {
+            padding: 10px 20px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 500;
+            color: #666;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        .success-message {
+            background: #d4edda;
+            border: 2px solid #28a745;
+            color: #155724;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+            font-weight: 600;
+            animation: fadeIn 0.5s ease-in;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        const EMOTIONS = [
+            { id: 'happy', label: 'Happy', icon: '😊', color: '#ffd700' },
+            { id: 'excited', label: 'Excited', icon: '🎉', color: '#ff6b6b' },
+            { id: 'calm', label: 'Calm', icon: '😌', color: '#4ecdc4' },
+            { id: 'anxious', label: 'Anxious', icon: '😰', color: '#ff9f43' },
+            { id: 'sad', label: 'Sad', icon: '😢', color: '#5f27cd' },
+            { id: 'stressed', label: 'Stressed', icon: '😫', color: '#ee5a6f' },
+            { id: 'grateful', label: 'Grateful', icon: '🙏', color: '#26de81' },
+            { id: 'overwhelmed', label: 'Overwhelmed', icon: '😵', color: '#c23616' },
+            { id: 'energized', label: 'Energized', icon: '⚡', color: '#f39c12' }
+        ];
+
+        function App() {
+            const [selectedEmotion, setSelectedEmotion] = useState(null);
+            const [note, setNote] = useState('');
+            const [checkIns, setCheckIns] = useState([]);
+            const [showBreathing, setShowBreathing] = useState(true);
+            const [activeTab, setActiveTab] = useState('dashboard');
+            const [supportedPosts, setSupportedPosts] = useState(new Set());
+            const [showSuccess, setShowSuccess] = useState(false);
+            const chartRef = useRef(null);
+            const chartInstance = useRef(null);
+
+            useEffect(() => {
+                // Load check-ins from localStorage
+                const saved = localStorage.getItem('checkIns');
+                if (saved) {
+                    setCheckIns(JSON.parse(saved));
+                }
+
+                // Hide breathing animation after 3 seconds
+                setTimeout(() => setShowBreathing(false), 3000);
+            }, []);
+
+            useEffect(() => {
+                if (checkIns.length > 0 && activeTab === 'dashboard') {
+                    renderChart();
+                }
+            }, [checkIns, activeTab]);
+
+            const handleSubmit = () => {
+                if (!selectedEmotion) return;
+
+                const newCheckIn = {
+                    id: Date.now(),
+                    emotion: selectedEmotion,
+                    note: note,
+                    timestamp: new Date().toISOString(),
+                    isPublic: Math.random() > 0.3 // 70% chance of being public for demo
+                };
+
+                const updated = [newCheckIn, ...checkIns];
+                setCheckIns(updated);
+                localStorage.setItem('checkIns', JSON.stringify(updated));
+
+                // Reset form
+                setSelectedEmotion(null);
+                setNote('');
+                setShowSuccess(true);
+                setTimeout(() => setShowSuccess(false), 3000);
+            };
+
+            const renderChart = () => {
+                if (!chartRef.current) return;
+
+                const ctx = chartRef.current.getContext('2d');
+                
+                // Destroy existing chart
+                if (chartInstance.current) {
+                    chartInstance.current.destroy();
+                }
+
+                // Prepare data for last 7 days
+                const last7Days = [];
+                const emotionCounts = {};
+                
+                for (let i = 6; i >= 0; i--) {
+                    const date = new Date();
+                    date.setDate(date.getDate() - i);
+                    const dateStr = date.toLocaleDateString('en-US', { weekday: 'short' });
+                    last7Days.push(dateStr);
+                    emotionCounts[dateStr] = 0;
+                }
+
+                checkIns.forEach(checkIn => {
+                    const date = new Date(checkIn.timestamp);
+                    const dateStr = date.toLocaleDateString('en-US', { weekday: 'short' });
+                    if (emotionCounts.hasOwnProperty(dateStr)) {
+                        emotionCounts[dateStr]++;
+                    }
+                });
+
+                const data = last7Days.map(day => emotionCounts[day]);
+
+                chartInstance.current = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: last7Days,
+                        datasets: [{
+                            label: 'Check-ins',
+                            data: data,
+                            borderColor: '#667eea',
+                            backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                            tension: 0.4,
+                            fill: true,
+                            pointRadius: 5,
+                            pointHoverRadius: 7
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    stepSize: 1
+                                }
+                            }
+                        }
+                    }
+                });
+            };
+
+            const getEmotionColor = (emotionId) => {
+                const emotion = EMOTIONS.find(e => e.id === emotionId);
+                return emotion ? emotion.color : '#667eea';
+            };
+
+            const getMostFrequentEmotion = () => {
+                if (checkIns.length === 0) return null;
+                
+                const counts = {};
+                checkIns.forEach(checkIn => {
+                    counts[checkIn.emotion] = (counts[checkIn.emotion] || 0) + 1;
+                });
+
+                const mostFrequent = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+                return EMOTIONS.find(e => e.id === mostFrequent[0]);
+            };
+
+            const getStreak = () => {
+                if (checkIns.length === 0) return 0;
+                
+                let streak = 1;
+                for (let i = 0; i < checkIns.length - 1; i++) {
+                    const date1 = new Date(checkIns[i].timestamp).toDateString();
+                    const date2 = new Date(checkIns[i + 1].timestamp).toDateString();
+                    
+                    const diff = new Date(date1) - new Date(date2);
+                    const dayDiff = diff / (1000 * 60 * 60 * 24);
+                    
+                    if (dayDiff === 1) {
+                        streak++;
+                    } else {
+                        break;
+                    }
+                }
+                return streak;
+            };
+
+            const getInsight = () => {
+                if (checkIns.length < 3) return null;
+
+                const recentEmotions = checkIns.slice(0, 3).map(c => c.emotion);
+                const uniqueEmotions = new Set(recentEmotions);
+
+                if (recentEmotions.filter(e => e === 'stressed' || e === 'anxious' || e === 'overwhelmed').length >= 2) {
+                    return "You've been experiencing stress lately. Remember to take breaks and practice self-care. 💙";
+                }
+
+                if (recentEmotions.filter(e => e === 'happy' || e === 'excited' || e === 'grateful').length >= 2) {
+                    return "You're on a positive streak! Keep embracing the good vibes! ✨";
+                }
+
+                if (uniqueEmotions.size === 1) {
+                    return "Your emotions have been consistent. Is there something on your mind?";
+                }
+
+                return "Your emotional journey is beautifully diverse. Each feeling is valid. 🌈";
+            };
+
+            const handleSupport = (postId) => {
+                const newSupported = new Set(supportedPosts);
+                if (newSupported.has(postId)) {
+                    newSupported.delete(postId);
+                } else {
+                    newSupported.add(postId);
+                }
+                setSupportedPosts(newSupported);
+            };
+
+            const publicCheckIns = checkIns.filter(c => c.isPublic);
+            const mostFrequentEmotion = getMostFrequentEmotion();
+            const streak = getStreak();
+            const insight = getInsight();
+
+            return (
+                <div className="container">
+                    <div className="header">
+                        <h1>💙 Emotional Check-In Hub</h1>
+                        <p>Your safe space for authentic emotional expression</p>
+                    </div>
+
+                    {showBreathing && (
+                        <div style={{ textAlign: 'center', marginBottom: '30px' }}>
+                            <div className="breathing-animation"></div>
+                            <p style={{ color: 'white', fontSize: '1.1rem' }}>Take a deep breath...</p>
+                        </div>
+                    )}
+
+                    <div className="main-content">
+                        <div className="card">
+                            <h2>How are you feeling?</h2>
+                            {showSuccess && (
+                                <div className="success-message">
+                                    ✓ Check-in saved! Thank you for sharing.
+                                </div>
+                            )}
+                            <div className="emotion-grid">
+                                {EMOTIONS.map(emotion => (
+                                    <button
+                                        key={emotion.id}
+                                        className={`emotion-btn ${selectedEmotion === emotion.id ? 'selected' : ''}`}
+                                        onClick={() => setSelectedEmotion(emotion.id)}
+                                    >
+                                        <span className="emotion-icon">{emotion.icon}</span>
+                                        <span className="emotion-label">{emotion.label}</span>
+                                    </button>
+                                ))}
+                            </div>
+                            <textarea
+                                className="note-input"
+                                placeholder="What's on your mind? (optional)"
+                                value={note}
+                                onChange={(e) => setNote(e.target.value)}
+                            />
+                            <button
+                                className="submit-btn"
+                                onClick={handleSubmit}
+                                disabled={!selectedEmotion}
+                            >
+                                Save Check-In
+                            </button>
+                        </div>
+
+                        <div className="card">
+                            <div className="tabs">
+                                <button
+                                    className={`tab ${activeTab === 'dashboard' ? 'active' : ''}`}
+                                    onClick={() => setActiveTab('dashboard')}
+                                >
+                                    Dashboard
+                                </button>
+                                <button
+                                    className={`tab ${activeTab === 'history' ? 'active' : ''}`}
+                                    onClick={() => setActiveTab('history')}
+                                >
+                                    History
+                                </button>
+                            </div>
+
+                            {activeTab === 'dashboard' ? (
+                                <>
+                                    <h2>Your Journey</h2>
+                                    {checkIns.length === 0 ? (
+                                        <div className="empty-state">
+                                            <div className="empty-state-icon">📊</div>
+                                            <p>Start tracking your emotions to see insights</p>
+                                        </div>
+                                    ) : (
+                                        <>
+                                            <div className="chart-container">
+                                                <canvas ref={chartRef}></canvas>
+                                            </div>
+                                            <div className="stats-grid">
+                                                <div className="stat-card">
+                                                    <div className="stat-number">{checkIns.length}</div>
+                                                    <div className="stat-label">Total Check-ins</div>
+                                                </div>
+                                                <div className="stat-card">
+                                                    <div className="stat-number">{streak}</div>
+                                                    <div className="stat-label">Day Streak</div>
+                                                </div>
+                                                <div className="stat-card">
+                                                    <div className="stat-number">
+                                                        {mostFrequentEmotion ? mostFrequentEmotion.icon : '😊'}
+                                                    </div>
+                                                    <div className="stat-label">Top Emotion</div>
+                                                </div>
+                                            </div>
+                                            {insight && (
+                                                <div className="insights">
+                                                    <div className="insights-title">
+                                                        <span>💡</span> Insight
+                                                    </div>
+                                                    <div className="insights-text">{insight}</div>
+                                                </div>
+                                            )}
+                                        </>
+                                    )}
+                                </>
+                            ) : (
+                                <>
+                                    <h2>Check-In History</h2>
+                                    {checkIns.length === 0 ? (
+                                        <div className="empty-state">
+                                            <div className="empty-state-icon">📝</div>
+                                            <p>No check-ins yet</p>
+                                        </div>
+                                    ) : (
+                                        <div className="timeline">
+                                            {checkIns.slice(0, 10).map(checkIn => {
+                                                const emotion = EMOTIONS.find(e => e.id === checkIn.emotion);
+                                                const date = new Date(checkIn.timestamp);
+                                                return (
+                                                    <div
+                                                        key={checkIn.id}
+                                                        className="timeline-item"
+                                                        style={{ borderLeftColor: getEmotionColor(checkIn.emotion) }}
+                                                    >
+                                                        <div className="timeline-header">
+                                                            <span className="timeline-emotion">
+                                                                {emotion.icon} {emotion.label}
+                                                            </span>
+                                                            <span className="timeline-time">
+                                                                {date.toLocaleDateString()} {date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                                            </span>
+                                                        </div>
+                                                        {checkIn.note && (
+                                                            <div className="timeline-note">{checkIn.note}</div>
+                                                        )}
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    )}
+                                </>
+                            )}
+                        </div>
+                    </div>
+
+                    <div className="card community-section">
+                        <h2>💬 Community Support Wall</h2>
+                        <p style={{ color: '#666', marginBottom: '20px' }}>
+                            Anonymous check-ins from others. Send support to those who need it.
+                        </p>
+                        {publicCheckIns.length === 0 ? (
+                            <div className="empty-state">
+                                <div className="empty-state-icon">🤝</div>
+                                <p>No community posts yet. Be the first to share!</p>
+                            </div>
+                        ) : (
+                            <div className="community-grid">
+                                {publicCheckIns.slice(0, 6).map(post => {
+                                    const emotion = EMOTIONS.find(e => e.id === post.emotion);
+                                    const date = new Date(post.timestamp);
+                                    return (
+                                        <div
+                                            key={post.id}
+                                            className="community-post"
+                                            style={{ borderLeftColor: getEmotionColor(post.emotion) }}
+                                        >
+                                            <div className="post-header">
+                                                <span className="post-emotion">
+                                                    {emotion.icon} {emotion.label}
+                                                </span>
+                                                <span className="post-time">
+                                                    {Math.floor((Date.now() - date.getTime()) / 60000)} min ago
+                                                </span>
+                                            </div>
+                                            {post.note && (
+                                                <div className="post-note">{post.note}</div>
+                                            )}
+                                            <button
+                                                className={`support-btn ${supportedPosts.has(post.id) ? 'supported' : ''}`}
+                                                onClick={() => handleSupport(post.id)}
+                                            >
+                                                {supportedPosts.has(post.id) ? '💙 Supported' : '🤍 Send Support'}
+                                            </button>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        }
+
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+</body>
+</html>
